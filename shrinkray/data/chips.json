@@ -1,0 +1,100 @@
+{
+  "chips": [
+    {
+      "name": "esp32",
+      "flash_kb": 4096,
+      "sram_kb": 520,
+      "clock_mhz": 240,
+      "features": [],
+      "runtime": "litert-m"
+    },
+    {
+      "name": "esp32s3",
+      "flash_kb": 8192,
+      "sram_kb": 512,
+      "clock_mhz": 240,
+      "features": ["simd"],
+      "runtime": "esp-dl"
+    },
+    {
+      "name": "esp32p4",
+      "flash_kb": 16384,
+      "sram_kb": 768,
+      "clock_mhz": 400,
+      "features": ["ai-instructions"],
+      "runtime": "esp-dl"
+    },
+    {
+      "name": "stm32f407",
+      "flash_kb": 1024,
+      "sram_kb": 192,
+      "clock_mhz": 168,
+      "features": ["dsp"],
+      "runtime": "cmsis-nn"
+    },
+    {
+      "name": "stm32h743",
+      "flash_kb": 2048,
+      "sram_kb": 1024,
+      "clock_mhz": 480,
+      "features": ["dsp"],
+      "runtime": "cmsis-nn"
+    },
+    {
+      "name": "stm32u575",
+      "flash_kb": 2048,
+      "sram_kb": 784,
+      "clock_mhz": 160,
+      "features": ["dsp"],
+      "runtime": "cmsis-nn"
+    },
+    {
+      "name": "nrf52840",
+      "flash_kb": 1024,
+      "sram_kb": 256,
+      "clock_mhz": 64,
+      "features": ["dsp"],
+      "runtime": "cmsis-nn"
+    },
+    {
+      "name": "nrf5340",
+      "flash_kb": 1024,
+      "sram_kb": 512,
+      "clock_mhz": 128,
+      "features": ["dsp"],
+      "runtime": "cmsis-nn"
+    },
+    {
+      "name": "rp2040",
+      "flash_kb": 2048,
+      "sram_kb": 264,
+      "clock_mhz": 133,
+      "features": [],
+      "runtime": "emlearn"
+    },
+    {
+      "name": "rp2350",
+      "flash_kb": 4096,
+      "sram_kb": 520,
+      "clock_mhz": 150,
+      "features": [],
+      "runtime": "emlearn"
+    },
+    {
+      "name": "nano33ble",
+      "flash_kb": 1024,
+      "sram_kb": 256,
+      "clock_mhz": 64,
+      "features": ["dsp"],
+      "runtime": "litert-m"
+    },
+    {
+      "name": "atmega328p",
+      "flash_kb": 32,
+      "sram_kb": 2,
+      "clock_mhz": 16,
+      "features": [],
+      "runtime": "emlearn"
+    }
+  ]
+}

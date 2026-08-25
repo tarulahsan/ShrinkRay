@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShrinkRay v0.1 — User Guide</title>
+<meta name="description" content="Complete user guide for ShrinkRay v0.1 — the HandBrake for TinyML. Installation on Windows, macOS and Linux, full command reference, pipelines, chip database, fit verdicts, reports, config, troubleshooting.">
+<style>
+  :root {
+    --bg: #f7f9fc;
+    --panel: #ffffff;
+    --ink: #1a2332;
+    --ink-soft: #4a5a70;
+    --accent: #0e9f8c;
+    --accent-dark: #0b7d6f;
+    --accent-glow: rgba(14,159,140,.12);
+    --sidebar-bg: #0c1424;
+    --sidebar-ink: #b8c4d8;
+    --sidebar-active: #14c8ae;
+    --code-bg: #0f1b2d;
+    --code-ink: #d7e3f4;
+    --border: #e2e8f2;
+    --green: #16a34a;
+    --amber: #d97706;
+    --red: #dc2626;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.65; }
+
+  /* ---------- sidebar ---------- */
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 280px;
+    background: var(--sidebar-bg); color: var(--sidebar-ink);
+    padding: 28px 0 20px; overflow-y: auto; z-index: 50;
+    display: flex; flex-direction: column;
+  }
+  .brand { padding: 0 26px 20px; border-bottom: 1px solid rgba(255,255,255,.08); margin-bottom: 14px; }
+  .brand .logo { font-size: 26px; font-weight: 800; color: #fff; letter-spacing: -.5px; }
+  .brand .logo em { font-style: normal; color: var(--sidebar-active); }
+  .brand .tag { font-size: 12px; color: var(--sidebar-ink); margin-top: 4px; }
+  .brand .ver { display: inline-block; margin-top: 10px; font-size: 11px; font-family: var(--mono);
+    background: rgba(20,200,174,.15); color: var(--sidebar-active); border: 1px solid rgba(20,200,174,.35);
+    padding: 2px 10px; border-radius: 20px; }
+  .nav { flex: 1; }
+  .nav a {
+    display: block; padding: 7px 26px; color: var(--sidebar-ink); text-decoration: none;
+    font-size: 13.5px; border-left: 3px solid transparent; transition: all .15s;
+  }
+  .nav a:hover { color: #fff; background: rgba(255,255,255,.04); }
+  .nav a.active { color: var(--sidebar-active); border-left-color: var(--sidebar-active); background: rgba(20,200,174,.07); }
+  .nav .nav-h { padding: 16px 26px 5px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 1.5px; color: #5b6b85; }
+  .side-foot { padding: 14px 26px 0; font-size: 11px; color: #5b6b85; border-top: 1px solid rgba(255,255,255,.08); }
+
+  /* ---------- main ---------- */
+  main { margin-left: 280px; padding: 0 40px 90px; max-width: 980px; }
+  section { padding-top: 46px; }
+  h1 { font-size: 42px; letter-spacing: -1px; margin: 0 0 6px; }
+  h2 { font-size: 26px; letter-spacing: -.5px; margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--border); }
+  h2 .hash { color: var(--accent); font-weight: 400; margin-right: 6px; }
+  h3 { font-size: 18px; margin: 26px 0 8px; }
+  p, li { color: var(--ink-soft); }
+  p { margin: 10px 0; }
+  a { color: var(--accent-dark); }
+  code { font-family: var(--mono); font-size: .88em; background: #eef2f9; color: #0b527a; padding: 2px 6px; border-radius: 5px; }
+  .lead { font-size: 17px; color: var(--ink-soft); }
+
+  .hero { padding: 56px 0 10px; }
+  .badges { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge { font-size: 12px; font-family: var(--mono); background: var(--panel); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 12px; color: var(--ink-soft); }
+  .badge b { color: var(--accent-dark); }
+
+  pre {
+    background: var(--code-bg); color: var(--code-ink); border-radius: 10px;
+    padding: 16px 18px; overflow-x: auto; font-family: var(--mono); font-size: 13.5px;
+    line-height: 1.6; position: relative; margin: 14px 0;
+  }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  pre .cm { color: #64748b; }            /* comments */
+  pre .cmd { color: #7dd3fc; }           /* commands */
+  pre .ok { color: #4ade80; }
+  pre .warn { color: #fbbf24; }
+  pre .err { color: #f87171; }
+  .copy-btn {
+    position: absolute; top: 10px; right: 10px; font-size: 11px; font-family: var(--sans);
+    background: rgba(255,255,255,.08); color: #9fb3cc; border: 1px solid rgba(255,255,255,.15);
+    border-radius: 6px; padding: 3px 10px; cursor: pointer; transition: all .15s;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,.16); color: #fff; }
+
+  table.ref { width: 100%; border-collapse: collapse; margin: 14px 0; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 14px; }
+  table.ref th { text-align: left; background: #eef3fa; padding: 10px 14px; font-size: 12.5px;
+    text-transform: uppercase; letter-spacing: .5px; color: var(--ink-soft); }
+  table.ref td { padding: 9px 14px; border-top: 1px solid var(--border); vertical-align: top; }
+  table.ref tr:nth-child(even) td { background: #fafcfe; }
+  table.ref td code { white-space: nowrap; }
+
+  .grid { display: grid; gap: 14px; margin: 16px 0; }
+  .grid.cols2 { grid-template-columns: 1fr 1fr; }
+  .grid.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+  .card h4 { margin: 0 0 6px; font-size: 15.5px; }
+  .card p { margin: 0; font-size: 13.5px; }
+  .card .ico { font-size: 22px; }
+
+  .callout { border-radius: 10px; padding: 14px 18px; margin: 16px 0; font-size: 14px; border: 1px solid; }
+  .callout.tip { background: #ecfdf7; border-color: #a7e8d2; color: #0a5c46; }
+  .callout.warn { background: #fffbeb; border-color: #f5d489; color: #7c4a03; }
+  .callout.info { background: #eff6ff; border-color: #bcd6f8; color: #1e4a7a; }
+  .callout b { display: block; margin-bottom: 2px; }
+
+  .verdict { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px;
+    padding: 2px 12px; border-radius: 20px; }
+  .verdict.fits { background: #dcfce7; color: var(--green); }
+  .verdict.tight { background: #fef3c7; color: var(--amber); }
+  .verdict.big { background: #fee2e2; color: var(--red); }
+
+  .pill { display: inline-block; font-family: var(--mono); font-size: 12px; border-radius: 6px;
+    padding: 1px 8px; background: var(--accent-glow); color: var(--accent-dark); border: 1px solid rgba(14,159,140,.3); }
+
+  .steps { counter-reset: s; margin: 14px 0; padding: 0; list-style: none; }
+  .steps li { counter-increment: s; position: relative; padding: 10px 0 10px 52px; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 34px; height: 34px;
+    background: var(--accent); color: #fff; font-weight: 700; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 15px; }
+
+  footer { margin-top: 60px; padding-top: 20px; border-top: 1px solid var(--border);
+    font-size: 13px; color: var(--ink-soft); }
+
+  #menu-btn { display: none; position: fixed; top: 12px; right: 12px; z-index: 100;
+    background: var(--sidebar-bg); color: #fff; border: none; border-radius: 8px;
+    padding: 9px 14px; font-size: 18px; cursor: pointer; }
+
+  @media (max-width: 960px) {
+    .sidebar { transform: translateX(-100%); transition: transform .25s; }
+    .sidebar.open { transform: none; }
+    main { margin-left: 0; padding: 20px 20px 80px; }
+    #menu-btn { display: block; }
+    .grid.cols2, .grid.cols3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<button id="menu-btn" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+
+<nav class="sidebar">
+  <div class="brand">
+    <div class="logo">Shrink<em>Ray</em></div>
+    <div class="tag">HandBrake for TinyML</div>
+    <span class="ver">USER GUIDE · v0.1</span>
+  </div>
+  <div class="nav" id="nav">
+    <div class="nav-h">Getting started</div>
+    <a href="#what">What is ShrinkRay?</a>
+    <a href="#who">Who it's for</a>
+    <a href="#features">Feature list</a>
+    <a href="#install">Installation</a>
+    <a href="#quickstart">Quickstart</a>
+    <div class="nav-h">Using ShrinkRay</div>
+    <a href="#commands">Command reference</a>
+    <a href="#pipelines">The 3 pipelines</a>
+    <a href="#chips">Chip database</a>
+    <a href="#fit">Fit verdicts</a>
+    <a href="#reports">Reports</a>
+    <a href="#config">Config file</a>
+    <a href="#exitcodes">Exit codes &amp; CI</a>
+    <div class="nav-h">Help</div>
+    <a href="#troubleshooting">Troubleshooting</a>
+    <a href="#limitations">Limitations</a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <div class="side-foot">AGPL-3.0 · 100% local<br>No telemetry, no account</div>
+</nav>
+
+<main>
+
+<!-- ============ HERO ============ -->
+<section class="hero" id="what">
+  <h1>ShrinkRay <span style="color:var(--accent)">User Guide</span></h1>
+  <p class="lead"><b>ShrinkRay compresses and quantizes small neural networks for microcontrollers —
+  and tells you, before you touch a firmware build, whether the result actually fits your chip's
+  flash and RAM.</b></p>
+  <p>You drop in a trained model (<code>.keras</code>, <code>.h5</code>, <code>.tflite</code>,
+  <code>.onnx</code>, or scikit-learn <code>.pkl</code>), pick a target chip, and get back a
+  chip-ready artifact (quantized TFLite + C byte array, a C99 header, or an ESP-DL model) plus a
+  self-contained report proving it fits — with a ✅ FITS / ⚠️ TIGHT / ❌ TOO BIG verdict.</p>
+  <div class="badges">
+    <span class="badge">License: <b>AGPL-3.0</b></span>
+    <span class="badge">Python: <b>3.10 – 3.12</b></span>
+    <span class="badge">OS: <b>Windows · macOS · Linux</b></span>
+    <span class="badge">Runs: <b>100% offline, CPU-only</b></span>
+    <span class="badge">Interface: <b>CLI</b></span>
+  </div>
+</section>
+
+<!-- ============ WHO ============ -->
+<section id="who">
+  <h2><span class="hash">#</span>Who it's for</h2>
+  <div class="grid cols2">
+    <div class="card"><div class="ico">🛠️</div><h4>Makers &amp; hobbyists</h4>
+      <p>You trained a keyword-spotter or gesture model and want it on your ESP32 or Arduino Nano 33 BLE
+      without a weekend of converter-wrangling.</p></div>
+    <div class="card"><div class="ico">🏭</div><h4>Embedded firmware engineers</h4>
+      <p>You get models from a data-science colleague and need a repeatable, scriptable way to quantize
+      them and prove they fit the STM32/nRF you're shipping. Exit codes make it CI-friendly.</p></div>
+    <div class="card"><div class="ico">🧠</div><h4>ML engineers going to the edge</h4>
+      <p>You know Keras, not CMSIS-NN. ShrinkRay hides the toolchain sharp edges and gives you the
+      C array + integration notes in one step.</p></div>
+    <div class="card"><div class="ico">🎓</div><h4>Students &amp; educators</h4>
+      <p>Teaches the real constraints of TinyML: quantization trade-offs, flash/RAM budgets,
+      per-chip limits — with honest numbers instead of magic.</p></div>
+  </div>
+  <h3>Who it's <i>not</i> for (v0.1)</h3>
+  <ul>
+    <li>Anyone who wants a <b>GUI</b> — v0.1 is a terminal tool (a VS Code extension is on the roadmap).</li>
+    <li>Anyone who wants to <b>train</b> models — ShrinkRay starts from an already-trained model.</li>
+    <li>Anyone deploying to <b>Linux-class edge boxes, phones, or GPUs</b> — ShrinkRay targets microcontroller-class chips (KiB-to-MiB of flash/RAM).</li>
+    <li>Models larger than ~100 MB — this is a TinyML tool, not an LLM tool.</li>
+  </ul>
+</section>
+
+<!-- ============ FEATURES ============ -->
+<section id="features">
+  <h2><span class="hash">#</span>Feature list</h2>
+  <div class="grid cols2">
+    <div class="card"><h4>🔍 Inspect any model</h4><p>Format, parameter count, file size, operator histogram and FLOP estimate for Keras, TFLite, ONNX and scikit-learn models. TFLite inspection works <b>without TensorFlow installed</b>.</p></div>
+    <div class="card"><h4>🗜️ Quantize &amp; convert</h4><p>Keras/TFLite → int8 / int16 / float TFLite + C byte array (<code>.cc</code>/<code>.h</code>) for LiteRT-M or CMSIS-NN. scikit-learn → portable C99 header via emlearn. ONNX → <code>.espdl</code> via ESP-PPQ.</p></div>
+    <div class="card"><h4>🎯 Fit verdicts</h4><p>Every conversion ends in a verdict per chip: ✅ FITS, ⚠️ TIGHT, or ❌ TOO BIG — based on real artifact bytes and tensor-liveness peak-RAM estimation with a 1.2× safety factor.</p></div>
+    <div class="card"><h4>📊 Accuracy-delta check</h4><p>With a small calibration set (<code>--data cal.npy</code>) you get max-abs-error and top-1 agreement between the float and quantized model — no silent accuracy surprises.</p></div>
+    <div class="card"><h4>🧾 Self-contained reports</h4><p>Every conversion writes <code>report.md</code> and <code>report.html</code> (inline-SVG charts, zero dependencies) with next-step integration notes per runtime.</p></div>
+    <div class="card"><h4>💾 12-chip database</h4><p>ESP32/S3/P4, STM32 F4/H7/U5, nRF52/53, RP2040/RP2350, Nano 33 BLE, ATmega328P — extendable with your own JSON chip definitions.</p></div>
+    <div class="card"><h4>🖥️ Cross-platform</h4><p>Windows, macOS, Linux. Tested in CI on all three × Python 3.10/3.11/3.12. Handles legacy Windows consoles, spaces and Unicode in paths.</p></div>
+    <div class="card"><h4>🔒 100% local &amp; free</h4><p>No network calls, no telemetry, no account, AGPL-3.0 open source. Your models never leave your machine.</p></div>
+    <div class="card"><h4>⚙️ Config + CI friendly</h4><p><code>shrinkray.toml</code> for per-project defaults; machine-meaningful exit codes (0/1/2/3) so CI can gate on "model must fit".</p></div>
+    <div class="card"><h4>🧩 Graceful degradation</h4><p>ESP-PPQ is an optional extra — without it you get a friendly install hint and exit code 2, while everything else keeps working.</p></div>
+  </div>
+</section>
+
+<!-- ============ INSTALL ============ -->
+<section id="install">
+  <h2><span class="hash">#</span>Installation</h2>
+  <p>ShrinkRay needs <b>Python 3.10, 3.11 or 3.12</b>. CPU-only is perfectly fine — no GPU, no cloud.
+  Pick your OS below. Every command ends with the same verification step.</p>
+  <div class="callout warn"><b>Package name on PyPI</b>
+  Install with <code>pip install shrinkray-cli</code> — the plain name <code>shrinkray</code> was already
+  taken on PyPI by an unrelated project. The command you run after installing is still just <code>shrinkray</code>.</div>
+
+  <h3>Windows 10/11</h3>
+  <ol class="steps">
+    <li>Install Python from <b>python.org</b> (tick <i>"Add python.exe to PATH"</i>) or from the Microsoft Store.</li>
+    <li>Open <b>PowerShell</b> and run:
+      <pre><code class="cmd">py -m pip install shrinkray-cli</code><button class="copy-btn">Copy</button></pre>
+      <p style="font-size:13px">If <code>py</code> isn't recognized, use <code>python -m pip install shrinkray-cli</code> instead.</p></li>
+    <li>Verify:
+      <pre><code class="cmd">shrinkray --help
+shrinkray chips</code><button class="copy-btn">Copy</button></pre></li>
+  </ol>
+  <div class="callout tip"><b>Windows notes</b>
+  ShrinkRay forces UTF-8 output, so emoji verdicts work even in legacy consoles. If <code>shrinkray</code>
+  isn't found after install, close and reopen the terminal (the Scripts folder is added to PATH at install time).</div>
+
+  <h3>macOS</h3>
+  <ol class="steps">
+    <li>Install Python 3.10–3.12 (via <b>Homebrew</b>: <code>brew install python@3.12</code>, or from python.org).</li>
+    <li>In Terminal:
+      <pre><code class="cmd">python3 -m pip install shrinkray-cli</code><button class="copy-btn">Copy</button></pre></li>
+    <li>Verify:
+      <pre><code class="cmd">shrinkray --help
+shrinkray chips</code><button class="copy-btn">Copy</button></pre></li>
+  </ol>
+
+  <h3>Linux (Debian/Ubuntu/Fedora/…)</h3>
+  <ol class="steps">
+    <li>Make sure Python 3.10–3.12 and pip are installed (<code>sudo apt install python3 python3-pip</code> on Debian/Ubuntu).</li>
+    <li>Install:
+      <pre><code class="cmd">python3 -m pip install shrinkray-cli</code><button class="copy-btn">Copy</button></pre>
+      <p style="font-size:13px">On distros with PEP 668 "externally managed environment", use pipx (below) or a virtual environment.</p></li>
+    <li>Verify:
+      <pre><code class="cmd">shrinkray --help
+shrinkray chips</code><button class="copy-btn">Copy</button></pre></li>
+  </ol>
+
+  <h3>Alternative install methods</h3>
+  <table class="ref">
+    <tr><th>Method</th><th>Command</th><th>Notes</th></tr>
+    <tr><td><b>pipx</b> (isolated CLI)</td><td><code>pipx install shrinkray-cli</code></td><td>Recommended if you just want the tool, isolated from your other Python packages.</td></tr>
+    <tr><td><b>ESP-DL pipeline</b></td><td><code>pip install "shrinkray-cli[espdl]"</code></td><td>Adds ESP-PPQ for the ONNX → ESP32 pipeline. Heavier dependencies; everything else works without it.</td></tr>
+    <tr><td><b>Standalone binary</b></td><td>Download from GitHub Releases</td><td>One-file executables for Windows/macOS/Linux, no Python needed. <b>Experimental</b> — bundles TensorFlow, so it's large; pip is recommended.</td></tr>
+    <tr><td><b>From source (dev)</b></td><td><code>pip install -e ".[dev]"</code></td><td>For contributors — adds pytest, coverage, onnx, scikit-learn.</td></tr>
+    <tr><td><b>winget / Homebrew</b></td><td>—</td><td>Planned, not published yet.</td></tr>
+  </table>
+
+  <div class="callout info"><b>About the TensorFlow download</b>
+  Pipeline A (Keras → quantized TFLite) uses TensorFlow, so the first pip install downloads a few hundred MB.
+  That's normal. Inspecting <code>.tflite</code> files, the scikit-learn pipeline, the chip database and the
+  reports all work <b>without</b> TensorFlow — a lighter TF-optional install is on the v1 roadmap.</div>
+</section>
+
+<!-- ============ QUICKSTART ============ -->
+<section id="quickstart">
+  <h2><span class="hash">#</span>30-second quickstart</h2>
+  <pre><code><span class="cmd">shrinkray chips</span>                                <span class="cm"># browse the 12-chip database</span>
+<span class="cmd">shrinkray inspect model.keras</span>                  <span class="cm"># params, size, ops, FLOPs</span>
+<span class="cmd">shrinkray convert model.keras --target esp32s3 --method int8 --data cal.npy</span></code><button class="copy-btn">Copy</button></pre>
+  <p>Output looks like this:</p>
+  <pre><code><span class="ok">wrote</span> outputs/model_int8.tflite (2.7 KiB)
+<span class="ok">wrote</span> outputs/model_int8.cc
+<span class="ok">wrote</span> outputs/model_int8.h
+<span class="cmd">accuracy</span> max-abs-error 0.002717, top-1 agreement 100.0%
+esp32s3: <span class="ok">✅ FITS</span> — flash 2.7 KiB / 8192.0 KiB (0.0%), est. RAM 0.1 KiB / 512.0 KiB (0.0%)
+<span class="ok">wrote</span> outputs/report.md
+<span class="ok">wrote</span> outputs/report.html</code><button class="copy-btn">Copy</button></pre>
+  <p><code>--data cal.npy</code> is a small float32 array of representative samples — create it from your
+  training data with one line of NumPy:</p>
+  <pre><code><span class="cmd">import numpy as np</span>
+np.save(<span class="warn">"cal.npy"</span>, x_train[:100].astype(<span class="warn">"float32"</span>))</code><button class="copy-btn">Copy</button></pre>
+  <p>With calibration data you get <b>full-integer quantization</b> <i>and</i> the accuracy-delta check.
+  Without it, int8 falls back to dynamic-range quantization (still fine, slightly less optimal on-chip).</p>
+</section>
+
+<!-- ============ COMMANDS ============ -->
+<section id="commands">
+  <h2><span class="hash">#</span>Command reference</h2>
+  <p>ShrinkRay has three commands. Run any of them with <code>--help</code> for the built-in summary.</p>
+
+  <h3>1 · <code>shrinkray inspect &lt;model&gt;</code> — know your model</h3>
+  <p>Shows format, file size, parameter count, estimated FLOPs and an operator/layer histogram —
+  before you convert anything. No target chip needed.</p>
+  <table class="ref">
+    <tr><th>Format</th><th>Extensions</th><th>Needs TensorFlow?</th></tr>
+    <tr><td>Keras</td><td><code>.keras</code>, <code>.h5</code></td><td>Yes (loaded lazily, only when needed)</td></tr>
+    <tr><td>TensorFlow Lite</td><td><code>.tflite</code></td><td><b>No</b> — parsed directly, TF-free</td></tr>
+    <tr><td>ONNX</td><td><code>.onnx</code></td><td>No (needs the <code>onnx</code> package)</td></tr>
+    <tr><td>scikit-learn</td><td><code>.pkl</code></td><td>No</td></tr>
+  </table>
+  <pre><code><span class="cmd">shrinkray inspect gesture.keras</span>
+
+        Model: gesture.keras
+┌──────────────────┬───────────┐
+│ Property         │ Value     │
+├──────────────────┼───────────┤
+│ Format           │ keras     │
+│ File size        │ 5.2 KiB   │
+│ Parameters       │ 12,403    │
+│ Estimated FLOPs  │ 24,614    │
+└──────────────────┴───────────┘
+       Operators / layers
+┌───────────────┬───────┐
+│ Op            │ Count │
+├───────────────┼───────┤
+│ Dense         │ 3     │
+│ ReLU          │ 2     │
+└───────────────┴───────┘</code><button class="copy-btn">Copy</button></pre>
+
+  <h3>2 · <code>shrinkray chips</code> — browse target hardware</h3>
+  <table class="ref">
+    <tr><th>Flag</th><th>Meaning</th></tr>
+    <tr><td><code>--chips extra.json</code></td><td>Merge your own chip definitions from a JSON file (your entries override built-ins with the same name).</td></tr>
+  </table>
+  <pre><code><span class="cmd">shrinkray chips</span>                     <span class="cm"># print all 12 built-in chips</span>
+<span class="cmd">shrinkray chips --chips my.json</span>     <span class="cm"># built-ins + your custom chips</span></code><button class="copy-btn">Copy</button></pre>
+
+  <h3>3 · <code>shrinkray convert &lt;model&gt;</code> — shrink it &amp; prove it fits</h3>
+  <p>The main event: converts the model, measures the artifact, estimates peak RAM, prints the fit
+  verdict, and writes the reports.</p>
+  <table class="ref">
+    <tr><th>Flag</th><th>Values</th><th>Meaning</th></tr>
+    <tr><td><code>--target</code></td><td>chip name</td><td>Target chip, e.g. <code>esp32s3</code> (see <code>shrinkray chips</code>). Case-insensitive. Required unless you use <code>--all-chips</code> or set it in <code>shrinkray.toml</code>.</td></tr>
+    <tr><td><code>--method</code></td><td><code>int8</code> (default) · <code>int16</code> · <code>float</code> · <code>inline</code></td><td>Compression method. <code>inline</code> is for scikit-learn <code>.pkl</code> only. <code>int16</code> requires <code>--data</code>.</td></tr>
+    <tr><td><code>--data</code></td><td><code>cal.npy</code></td><td>Calibration samples (float32 <code>.npy</code>). Enables full-integer quantization and the accuracy check.</td></tr>
+    <tr><td><code>--out</code></td><td>directory</td><td>Output directory. Default: <code>outputs/</code>.</td></tr>
+    <tr><td><code>--all-chips</code></td><td>—</td><td>Fit-check against the whole database, ranked by headroom. Always exits 0 — great for exploration.</td></tr>
+    <tr><td><code>--chips</code></td><td><code>mychips.json</code></td><td>Merge custom chip definitions before checking fit.</td></tr>
+  </table>
+
+  <h3>Examples</h3>
+  <pre><code><span class="cm"># Keras model → int8 C array for an ESP32-S3, with accuracy check</span>
+<span class="cmd">shrinkray convert model.keras --target esp32s3 --method int8 --data cal.npy</span>
+
+<span class="cm"># No calibration data → dynamic-range quantization</span>
+<span class="cmd">shrinkray convert model.keras --target stm32u575 --method int8</span>
+
+<span class="cm"># Which chips can take this model at all? (ranked table, always exit 0)</span>
+<span class="cmd">shrinkray convert model.keras --all-chips --data cal.npy</span>
+
+<span class="cm"># scikit-learn random forest → C99 header (works even on ATmega328P)</span>
+<span class="cmd">shrinkray convert forest.pkl --target nano33ble --method inline</span>
+
+<span class="cm"># ONNX → ESP-DL (needs: pip install "shrinkray-cli[espdl]")</span>
+<span class="cmd">shrinkray convert yolo_nano.onnx --target esp32p4</span>
+
+<span class="cm"># Custom board not in the database</span>
+<span class="cmd">shrinkray convert model.keras --target myboard --chips mychips.json --data cal.npy</span></code><button class="copy-btn">Copy</button></pre>
+</section>
+
+<!-- ============ PIPELINES ============ -->
+<section id="pipelines">
+  <h2><span class="hash">#</span>The 3 pipelines</h2>
+  <p>ShrinkRay picks the pipeline automatically from the file extension — you never choose it yourself.
+  If no pipeline can handle your file, you get a clear error listing what's supported.</p>
+
+  <h3>Pipeline A — <span class="pill">tflite_c</span> · Keras/TFLite → quantized TFLite + C array</h3>
+  <p>The workhorse. Input: <code>.keras</code>, <code>.h5</code> or <code>.tflite</code>.
+  Output: a quantized <code>.tflite</code> plus a <code>.cc</code>/<code>.h</code> pair containing
+  <code>const unsigned char g_model[]</code> — ready to drop into a LiteRT-M (TFLite Micro) or CMSIS-NN project.</p>
+  <table class="ref">
+    <tr><th>Method</th><th>What you get</th><th>Needs <code>--data</code>?</th></tr>
+    <tr><td><code>int8</code></td><td>Full-integer quantization (with data) or dynamic-range (without). The default — best size/speed trade-off on almost every MCU.</td><td>Recommended</td></tr>
+    <tr><td><code>int16</code></td><td>16-bit activations — higher accuracy headroom, larger model. For chips with more flash.</td><td><b>Required</b></td></tr>
+    <tr><td><code>float</code></td><td>No quantization — just repackages the model as a C array. Useful for baseline comparisons and for already-<code>.tflite</code> inputs.</td><td>No</td></tr>
+  </table>
+  <div class="callout info"><b>Notes</b>
+  Quantizing an already-<code>.tflite</code> file isn't supported (the original calibration info is gone) —
+  pass the source <code>.keras</code>/<code>.h5</code>, or use <code>--method float</code> to repackage.
+  Keras input and quantization need TensorFlow installed (CPU build is fine).</div>
+
+  <h3>Pipeline B — <span class="pill">sklearn_c</span> · scikit-learn → C99 header</h3>
+  <p>Input: a pickled scikit-learn model (<code>.pkl</code>) — trees, forests, small MLPs.
+  Method: <code>inline</code>. Output: a single portable <b>C99 header</b> (via emlearn) with no runtime
+  dependency — small enough for an ATmega328P with 2 KB of RAM.</p>
+  <pre><code><span class="cmd">shrinkray convert forest.pkl --target atmega328p --method inline</span></code><button class="copy-btn">Copy</button></pre>
+  <div class="callout info"><b>Note</b> Peak-RAM estimation isn't possible for generated C code, so the verdict
+  is based on flash and reported RAM shows <code>n/a</code> (a static bound is on the v1 roadmap).</div>
+
+  <h3>Pipeline C — <span class="pill">espdl</span> · ONNX → ESP-DL (optional)</h3>
+  <p>Input: <code>.onnx</code>. Output: Espressif's <code>.espdl</code> format for ESP32 / ESP32-S3 / ESP32-P4,
+  quantized by ESP-PPQ. This pipeline is an <b>optional extra</b>:</p>
+  <pre><code><span class="cmd">pip install "shrinkray-cli[espdl]"</span></code><button class="copy-btn">Copy</button></pre>
+  <p>Without the extra, converting an <code>.onnx</code> file prints the install hint and exits with code 2 —
+  every other command keeps working. Nothing breaks, nothing half-installs.</p>
+</section>
+
+<!-- ============ CHIPS ============ -->
+<section id="chips">
+  <h2><span class="hash">#</span>Chip database</h2>
+  <p>Twelve chips ship built in. The <i>Runtime</i> column is the recommended inference stack for that chip —
+  the reports include matching integration next-steps.</p>
+  <table class="ref">
+    <tr><th>Chip</th><th>Flash (KiB)</th><th>SRAM (KiB)</th><th>Clock (MHz)</th><th>Features</th><th>Runtime</th></tr>
+    <tr><td><code>esp32</code></td><td>4,096</td><td>520</td><td>240</td><td>—</td><td>litert-m</td></tr>
+    <tr><td><code>esp32s3</code></td><td>8,192</td><td>512</td><td>240</td><td>simd</td><td>esp-dl</td></tr>
+    <tr><td><code>esp32p4</code></td><td>16,384</td><td>768</td><td>400</td><td>ai-instructions</td><td>esp-dl</td></tr>
+    <tr><td><code>stm32f407</code></td><td>1,024</td><td>192</td><td>168</td><td>dsp</td><td>cmsis-nn</td></tr>
+    <tr><td><code>stm32h743</code></td><td>2,048</td><td>1,024</td><td>480</td><td>dsp</td><td>cmsis-nn</td></tr>
+    <tr><td><code>stm32u575</code></td><td>2,048</td><td>784</td><td>160</td><td>dsp</td><td>cmsis-nn</td></tr>
+    <tr><td><code>nrf52840</code></td><td>1,024</td><td>256</td><td>64</td><td>dsp</td><td>cmsis-nn</td></tr>
+    <tr><td><code>nrf5340</code></td><td>1,024</td><td>512</td><td>128</td><td>dsp</td><td>cmsis-nn</td></tr>
+    <tr><td><code>rp2040</code></td><td>2,048</td><td>264</td><td>133</td><td>—</td><td>emlearn</td></tr>
+    <tr><td><code>rp2350</code></td><td>4,096</td><td>520</td><td>150</td><td>—</td><td>emlearn</td></tr>
+    <tr><td><code>nano33ble</code></td><td>1,024</td><td>256</td><td>64</td><td>dsp</td><td>litert-m</td></tr>
+    <tr><td><code>atmega328p</code></td><td>32</td><td>2</td><td>16</td><td>—</td><td>emlearn</td></tr>
+  </table>
+
+  <h3>Add your own chip</h3>
+  <p>Create a JSON file and pass it with <code>--chips</code>. Your entries override built-ins when names collide.</p>
+  <pre><code><span class="cm">// mychips.json</span>
+{<span class="warn">"chips"</span>: [
+  {<span class="warn">"name"</span>: <span class="warn">"myboard"</span>, <span class="warn">"flash_kb"</span>: 512, <span class="warn">"sram_kb"</span>: 128,
+   <span class="warn">"clock_mhz"</span>: 100, <span class="warn">"features"</span>: [<span class="warn">"dsp"</span>], <span class="warn">"runtime"</span>: <span class="warn">"cmsis-nn"</span>}
+]}</code><button class="copy-btn">Copy</button></pre>
+  <pre><code><span class="cmd">shrinkray convert model.keras --target myboard --chips mychips.json --data cal.npy</span></code><button class="copy-btn">Copy</button></pre>
+</section>
+
+<!-- ============ FIT ============ -->
+<section id="fit">
+  <h2><span class="hash">#</span>Fit verdicts — how the decision is made</h2>
+  <p>Two numbers drive every verdict:</p>
+  <ul>
+    <li><b>Flash</b> = the actual artifact size, measured on disk. No estimation involved.</li>
+    <li><b>Peak RAM</b> = tensor-liveness analysis of the TFLite graph: ShrinkRay walks the operator graph,
+    tracks which activation tensors are alive at each step, takes the largest concurrently-live sum, and applies a
+    <b>×1.2 safety factor</b>. It's a solid heuristic — but it is an estimate, not an on-device measurement.</li>
+  </ul>
+  <table class="ref">
+    <tr><th>Verdict</th><th>Condition</th><th>Meaning</th></tr>
+    <tr><td><span class="verdict fits">✅ FITS</span></td><td>flash ≤ 90% <b>and</b> RAM ≤ 70%</td><td>Comfortable headroom — room for the runtime stack, your firmware, and future model growth.</td></tr>
+    <tr><td><span class="verdict tight">⚠️ TIGHT</span></td><td>flash ≤ 100% <b>and</b> RAM ≤ 90%</td><td>It fits on paper, but you're close to the wall. Verify on real hardware before committing.</td></tr>
+    <tr><td><span class="verdict big">❌ TOO BIG</span></td><td>anything worse</td><td>Won't fit. Try a smaller method (<code>int8</code>), a smaller model, or a bigger chip. Exit code 3.</td></tr>
+  </table>
+  <div class="callout warn"><b>Honesty box</b>
+  The verdict covers the <b>model artifact</b> — it doesn't subtract the inference runtime's own flash/RAM
+  footprint (LiteRT-M arena, ESP-DL, etc.) in v0.1. Runtime-overhead accounting is on the v1 roadmap; until then,
+  treat ⚠️ TIGHT as "measure on the device".</div>
+</section>
+
+<!-- ============ REPORTS ============ -->
+<section id="reports">
+  <h2><span class="hash">#</span>Reports</h2>
+  <p>Every conversion writes two files into your output directory:</p>
+  <table class="ref">
+    <tr><th>File</th><th>What it contains</th></tr>
+    <tr><td><code>report.md</code></td><td>Markdown summary — perfect for pasting into GitHub issues, PRs, or docs.</td></tr>
+    <tr><td><code>report.html</code></td><td>Self-contained page (no external assets, works offline) with model info, artifact details, the fit verdict, an inline-SVG usage bar chart, and <b>integration next-steps matched to your chip's runtime</b> (LiteRT-M, CMSIS-NN, ESP-DL, or emlearn).</td></tr>
+  </table>
+  <p>The report is the "proof" half of ShrinkRay: attach it to a PR to show the team exactly what the model
+  costs on the target hardware.</p>
+</section>
+
+<!-- ============ CONFIG ============ -->
+<section id="config">
+  <h2><span class="hash">#</span>Config file — <code>shrinkray.toml</code></h2>
+  <p>Tired of repeating flags? Drop a <code>shrinkray.toml</code> in your project directory:</p>
+  <pre><code><span class="cm"># shrinkray.toml</span>
+[defaults]
+target = <span class="warn">"esp32s3"</span>
+data   = <span class="warn">"cal.npy"</span>
+out    = <span class="warn">"build"</span></code><button class="copy-btn">Copy</button></pre>
+  <p>Now a bare <code>shrinkray convert model.keras</code> uses those defaults. Precedence is strict and simple:</p>
+  <p style="font-size:16px"><b>CLI flag</b> &nbsp;▸&nbsp; <b>shrinkray.toml</b> &nbsp;▸&nbsp; <b>built-in default</b></p>
+  <ul>
+    <li>Only three keys are supported: <code>target</code>, <code>data</code>, <code>out</code> (all strings). Unknown keys or wrong types produce a friendly error, not a crash.</li>
+    <li>The file is read from the <b>current working directory</b> — one config per project folder.</li>
+    <li>On Python 3.10 you need the <code>tomli</code> package (installed automatically as a dependency); 3.11+ has TOML built in.</li>
+  </ul>
+</section>
+
+<!-- ============ EXIT CODES ============ -->
+<section id="exitcodes">
+  <h2><span class="hash">#</span>Exit codes &amp; CI usage</h2>
+  <table class="ref">
+    <tr><th>Code</th><th>Meaning</th><th>Typical cause</th></tr>
+    <tr><td><code>0</code></td><td>Success</td><td>Converted and fits (or <code>--all-chips</code>, which always exits 0).</td></tr>
+    <tr><td><code>1</code></td><td>Model error</td><td>Unreadable/unsupported model file, bad config, unknown chip, missing calibration file.</td></tr>
+    <tr><td><code>2</code></td><td>Missing optional dependency</td><td>ONNX input without the <code>espdl</code> extra — the error message tells you exactly what to pip-install.</td></tr>
+    <tr><td><code>3</code></td><td>Doesn't fit</td><td>Conversion succeeded, but the verdict is ❌ TOO BIG for the target chip.</td></tr>
+  </table>
+  <p>Because "doesn't fit" is its own exit code, you can gate CI on model size:</p>
+  <pre><code><span class="cm"># Fail the build if the model outgrows the chip</span>
+<span class="cmd">shrinkray convert model.keras --target stm32u575 --method int8 --data cal.npy</span> || exit 1</code><button class="copy-btn">Copy</button></pre>
+  <p>Every error also comes with a <b>Fix:</b> suggestion line telling you the likely remedy — ShrinkRay never
+  just dumps a traceback for expected problems.</p>
+</section>
+
+<!-- ============ TROUBLESHOOTING ============ -->
+<section id="troubleshooting">
+  <h2><span class="hash">#</span>Troubleshooting</h2>
+  <table class="ref">
+    <tr><th>Symptom</th><th>Cause &amp; fix</th></tr>
+    <tr><td><code>'shrinkray' is not recognized</code> (Windows)</td><td>The Scripts folder isn't on PATH yet — close and reopen the terminal. Still stuck? Use <code>py -m shrinkray --help</code> (works without PATH), or reinstall with <code>py -m pip install --force-reinstall shrinkray-cli</code>.</td></tr>
+    <tr><td>Error: <i>No pipeline can handle '.xyz'</i></td><td>Supported inputs: <code>.keras</code>/<code>.h5</code>/<code>.tflite</code> (Pipeline A), <code>.pkl</code> scikit-learn (B), <code>.onnx</code> (C, needs the espdl extra).</td></tr>
+    <tr><td>ONNX conversion exits with code 2</td><td>ESP-PPQ isn't installed. Run <code>pip install "shrinkray-cli[espdl]"</code> (quote the brackets on PowerShell/zsh).</td></tr>
+    <tr><td><code>--method int16</code> fails</td><td>int16 quantization requires calibration data: add <code>--data cal.npy</code>.</td></tr>
+    <tr><td>Can't quantize a <code>.tflite</code> file</td><td>By design — quantization needs the pre-quantization graph. Pass the original <code>.keras</code>/<code>.h5</code>, or use <code>--method float</code> to repackage the TFLite as a C array.</td></tr>
+    <tr><td>RAM shows <code>n/a</code> for sklearn models</td><td>Expected: generated C code can't be liveness-analyzed. Flash verdict still applies; a static RAM bound is on the v1 roadmap.</td></tr>
+    <tr><td>int8 output barely smaller than float on a tiny model</td><td>TensorFlow skips quantizing very small layers. On real-sized models int8 shrinks ~4×; the accuracy check confirms the result either way.</td></tr>
+    <tr><td>Weird characters / crash on old Windows console</td><td>Handled — ShrinkRay forces UTF-8 with safe fallback. Update to the latest release if you ever see an encoding error.</td></tr>
+    <tr><td>First pip install is slow / large</td><td>That's TensorFlow (needed for Pipeline A). One-time cost; CPU build is enough.</td></tr>
+    <tr><td>Unknown chip name</td><td>Chip names are case-insensitive; check <code>shrinkray chips</code>. Add your own via <code>--chips mychips.json</code>.</td></tr>
+  </table>
+</section>
+
+<!-- ============ LIMITATIONS ============ -->
+<section id="limitations">
+  <h2><span class="hash">#</span>Honest limitations (v0.1)</h2>
+  <ul>
+    <li><b>No GUI, no training</b> — input is an already-trained model ≤ ~100 MB.</li>
+    <li>Pipeline A (Keras → TFLite) requires TensorFlow; everything else — TFLite inspect, sklearn pipeline, chips, reports — works without it.</li>
+    <li>RAM figures are <b>estimates</b> (liveness ×1.2), not device measurements. Fit verdicts don't yet subtract the inference runtime's own footprint.</li>
+    <li>Quantizing an already-<code>.tflite</code> file is not supported — pass the original Keras model (or <code>--method float</code>).</li>
+    <li>Pipeline C requires <code>pip install "shrinkray-cli[espdl]"</code>; without it you get install instructions and exit code 2 — everything else keeps working.</li>
+    <li>No ONNX Runtime quantization, no RISC-V paths, no model zoo — planned for later versions.</li>
+  </ul>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section id="faq">
+  <h2><span class="hash">#</span>FAQ</h2>
+  <h3>Is it really free?</h3>
+  <p>Yes — AGPL-3.0 open source. Free for personal <b>and</b> commercial internal use; no account, no telemetry, no network calls, no watermark, no paid tier hiding features. Source-sharing only applies if you distribute ShrinkRay itself or offer it as a service.</p>
+  <h3>Does it need an internet connection?</h3>
+  <p>Only to install. After that, everything runs 100% locally on your machine — your models never leave it.</p>
+  <h3>Do I need a GPU?</h3>
+  <p>No. Quantizing small models is seconds-to-minutes of CPU work. A modest laptop is plenty.</p>
+  <h3>Can I use a PyTorch model?</h3>
+  <p>In v0.1: export to ONNX and use Pipeline C (ESP32-family targets, requires the espdl extra). Broader PyTorch/ExecuTorch support is high on the roadmap.</p>
+  <h3>Which method should I pick?</h3>
+  <p>Start with <code>--method int8 --data cal.npy</code>. If accuracy drops too much, try <code>int16</code>. Use <code>float</code> only as a baseline. For scikit-learn there's just <code>inline</code> — it's already tiny.</p>
+  <h3>How many calibration samples do I need?</h3>
+  <p>50–500 representative samples from real training/validation data are usually enough. More variety matters more than more rows.</p>
+  <h3>The verdict is TIGHT — should I ship it?</h3>
+  <p>Measure on the real device first. TIGHT means the numbers fit on paper within the safety margins; runtime overhead and your firmware's own RAM aren't counted yet.</p>
+  <h3>Where do I report bugs or request chips?</h3>
+  <p>Open an issue on the GitHub repository — chip requests and pipeline requests are welcome and directly drive the roadmap.</p>
+</section>
+
+<footer>
+  <b>ShrinkRay v0.1</b> — HandBrake for TinyML · AGPL-3.0 · 100% local, no telemetry<br>
+  Built with LiteRT/TFLite, emlearn, ESP-PPQ and flatbuffers — standing on open-source shoulders.
+</footer>
+
+</main>
+
+<script>
+// Copy buttons
+document.querySelectorAll('pre').forEach(function (pre) {
+  var btn = pre.querySelector('.copy-btn');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    var text = pre.innerText.replace(/^Copy\n/, '');
+    navigator.clipboard.writeText(text).then(function () {
+      btn.textContent = 'Copied!';
+      setTimeout(function () { btn.textContent = 'Copy'; }, 1400);
+    });
+  });
+});
+
+// Scroll-spy
+var links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
+var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+function onScroll() {
+  var pos = window.scrollY + 120, current = 0;
+  sections.forEach(function (s, i) { if (s && s.offsetTop <= pos) current = i; });
+  links.forEach(function (a, i) { a.classList.toggle('active', i === current); });
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+// Close mobile nav after clicking a link
+links.forEach(function (a) {
+  a.addEventListener('click', function () {
+    document.querySelector('.sidebar').classList.remove('open');
+  });
+});
+</script>
+</body>
+</html>

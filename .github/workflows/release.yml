@@ -1,0 +1,55 @@
+name: release
+
+# Tag push (v*) builds one-file executables for all three OSes and attaches
+# them to a GitHub Release.
+#
+# HONEST CAVEAT: the frozen binary bundles TensorFlow (CPU) and is therefore
+# large (~hundreds of MB) and slower to start. It is a convenience for users
+# without Python; `pip install shrinkray` remains the recommended install.
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: shrinkray-windows.exe
+            sep: ";"
+          - os: ubuntu-latest
+            artifact: shrinkray-linux
+            sep: ":"
+          - os: macos-latest
+            artifact: shrinkray-macos
+            sep: ":"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . pyinstaller
+      - name: Freeze with PyInstaller
+        shell: bash
+        run: |
+          printf 'from shrinkray.cli import app\napp()\n' > _entry.py
+          pyinstaller --onefile \
+            --name "${{ matrix.artifact }}" \
+            --add-data "shrinkray/data/chips.json${{ matrix.sep }}shrinkray/data" \
+            --collect-submodules shrinkray \
+            _entry.py
+      - name: Smoke test the binary
+        shell: bash
+        run: ./dist/${{ matrix.artifact }} --help && ./dist/${{ matrix.artifact }} chips
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ matrix.artifact }}
