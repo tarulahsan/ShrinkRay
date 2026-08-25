@@ -22,7 +22,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
-      - name: Test (coverage gate: >=80% on core + pipelines)
+      - name: "Test (coverage gate >=80% on core + pipelines)"
         run: >-
           pytest
           --cov=shrinkray.core --cov=shrinkray.pipelines
